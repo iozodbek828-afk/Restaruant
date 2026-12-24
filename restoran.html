@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<style>
+  body { font-family: sans-serif; margin: 0; padding: 12px 12px 80px; background: #f4f4f5; }
+  input, select { font-size: 16px; padding: 10px; margin: 4px 0; width: 100%; box-sizing: border-box;
+    border: 1px solid #ccc; border-radius: 8px; background: white; }
+  button { font-size: 15px; padding: 9px 14px; margin: 3px; border: 0; border-radius: 8px;
+    background: #16794a; color: white; }
+  ul { list-style: none; padding: 0; }
+  li { background: white; padding: 10px; margin: 8px 0; border-radius: 10px; }
+  .bolim { display: none; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; padding: 6px; background: white; }
+  nav button { flex: 1; padding: 12px 2px; background: #e4e4e7; color: black; }
+  nav button.faol { background: #16794a; color: white; }
+</style>
+
+<div class="bolim" id="b-menyu">
+<h2>Menyu</h2>
+<input id="nom" placeholder="Taom nomi">
+<input id="narx" type="number" placeholder="Narxi">
+<button onclick="qoshish()">Qo'shish</button>
+<ul id="royxat"></ul>
+
+</div>
+
+<div class="bolim" id="b-buyurtma">
+<h2>Buyurtma</h2>
+Stol: <select id="stol" onchange="chiqarish()"></select>
+<ul id="tanlash"></ul>
+<h3>Tanlangan taomlar</h3>
+<ul id="buyurtma"></ul>
+<h3 id="jami"></h3>
+<button onclick="hisobYopish()">Hisobni yopish</button>
+
+</div>
+
+<div class="bolim" id="b-ombor">
+<h2>Ombor</h2>
+<input id="mnom" placeholder="Mahsulot nomi">
+<input id="mmiqdor" type="number" placeholder="Miqdori">
+<select id="mbirlik">
+  <option>kg</option><option>litr</option><option>dona</option>
+</select>
+<input id="mmin" type="number" placeholder="Eng kam miqdor">
+<button onclick="mahsulotQoshish()">Qo'shish</button>
+<ul id="ombor"></ul>
+
+</div>
+
+<div class="bolim" id="b-hisobot">
+<h2>Xarajatlar</h2>
+<input id="xnom" placeholder="Xarajat nomi (go'sht, gaz...)">
+<input id="xsumma" type="number" placeholder="Summasi">
+<button onclick="xarajatQoshish()">Qo'shish</button>
+<ul id="xroyxat"></ul>
+
+<h2>Bugungi hisobot</h2>
+<h3 id="tushum"></h3>
+<h3 id="xjami"></h3>
+<h2 id="foyda"></h2>
+</div>
+
+<nav>
+  <button onclick="ochish('menyu', this)">Menyu</button>
+  <button onclick="ochish('buyurtma', this)">Buyurtma</button>
+  <button onclick="ochish('ombor', this)">Ombor</button>
+  <button onclick="ochish('hisobot', this)">Hisobot</button>
+</nav>
+
+<script>
+function oqish(kalit, boshlangich) {
+  return JSON.parse(localStorage.getItem(kalit)) || boshlangich;
+}
+let menyu = oqish('menyu', []);
+let stollar = oqish('stollar', {});   // har bir stolning ochiq buyurtmasi
+let savdolar = oqish('savdolar', []); // yopilgan hisoblar
+
+let xarajatlar = oqish('xarajatlar', []);
+
+let mahsulotlar = oqish('mahsulotlar', []);
+
+// 10 ta stol
+for (let i = 1; i <= 10; i++) {
+  stol.add(new Option(i + '-stol', i));
+}
+
+function saqlash() {
+  localStorage.setItem('menyu', JSON.stringify(menyu));
+  localStorage.setItem('stollar', JSON.stringify(stollar));
+  localStorage.setItem('savdolar', JSON.stringify(savdolar));
+  localStorage.setItem('xarajatlar', JSON.stringify(xarajatlar));
+  localStorage.setItem('mahsulotlar', JSON.stringify(mahsulotlar));
+  chiqarish();
+}
+
+function qator(joy, matn, tugmalar) {
+  let li = document.createElement('li');
+  li.textContent = matn + ' ';
+  tugmalar.forEach(([yozuv, amal]) => {
+    let t = document.createElement('button');
+    t.textContent = yozuv;
+    t.onclick = amal;
+    li.appendChild(t);
+  });
+  joy.appendChild(li);
+}
+
+function hisobla(taomlar) {
+  return taomlar.reduce((s, t) => s + t.narx, 0);
+}
+
+function chiqarish() {
+  royxat.innerHTML = '';
+  tanlash.innerHTML = '';
+  menyu.forEach((taom, i) => {
+    let matn = taom.nom + ' - ' + taom.narx + " so'm";
+    qator(royxat, matn, [
+      ["O'chirish", () => { menyu.splice(i, 1); saqlash(); }]
+    ]);
+    qator(tanlash, matn, [
+      ['+ Buyurtma', () => {
+        if (!stollar[stol.value]) stollar[stol.value] = [];
+        stollar[stol.value].push({ nom: taom.nom, narx: taom.narx });
+        saqlash();
+      }]
+    ]);
+  });
+
+  let joriy = stollar[stol.value] || [];
+  buyurtma.innerHTML = '';
+  joriy.forEach((taom, i) => {
+    qator(buyurtma, taom.nom + ' - ' + taom.narx, [
+      ['Olib tashlash', () => { joriy.splice(i, 1); saqlash(); }]
+    ]);
+  });
+  jami.textContent = 'Jami: ' + hisobla(joriy) + " so'm";
+
+  let bugun = new Date().toDateString();
+  let bugungi = savdolar.filter(s => s.sana === bugun);
+  let jamiTushum = bugungi.reduce((s, x) => s + x.summa, 0);
+
+  ombor.innerHTML = '';
+  mahsulotlar.forEach((m, i) => {
+    let ogoh = m.miqdor <= m.min ? ' ⚠️ KAM QOLDI' : '';
+    qator(ombor, m.nom + ': ' + m.miqdor + ' ' + m.birlik + ogoh, [
+      ['+1', () => ozgartirish(m, 1)],
+      ['-1', () => ozgartirish(m, -1)],
+      ["O'chirish", () => { mahsulotlar.splice(i, 1); saqlash(); }]
+    ]);
+  });
+
+  xroyxat.innerHTML = '';
+  let jamiXarajat = 0;
+  xarajatlar.forEach((x, i) => {
+    if (x.sana !== bugun) return;
+    jamiXarajat += x.summa;
+    qator(xroyxat, x.nom + ' - ' + x.summa + " so'm", [
+      ["O'chirish", () => { xarajatlar.splice(i, 1); saqlash(); }]
+    ]);
+  });
+
+  tushum.textContent = 'Tushum: ' + jamiTushum + " so'm";
+  xjami.textContent = 'Xarajat: ' + jamiXarajat + " so'm";
+  let farq = jamiTushum - jamiXarajat;
+  foyda.textContent = (farq < 0 ? 'Zarar: ' : 'Foyda: ') + Math.abs(farq) + " so'm";
+}
+
+function qoshish() {
+  if (!nom.value || !narx.value) return alert("Ikkalasini to'ldiring");
+  menyu.push({ nom: nom.value, narx: Number(narx.value) });
+  nom.value = '';
+  narx.value = '';
+  saqlash();
+}
+
+function mahsulotQoshish() {
+  if (!mnom.value || !mmiqdor.value) return alert("Nomi va miqdorini yozing");
+  let nomi = mnom.value.trim().toLowerCase();
+  if (mahsulotlar.some(m => m.nom.trim().toLowerCase() === nomi)) {
+    return alert("Bu mahsulot omborda bor. +1 yoki -1 tugmasidan foydalaning");
+  }
+  mahsulotlar.push({
+    nom: mnom.value,
+    miqdor: Number(mmiqdor.value),
+    birlik: mbirlik.value,
+    min: Number(mmin.value)
+  });
+  mnom.value = '';
+  mmiqdor.value = '';
+  mmin.value = '';
+  saqlash();
+}
+
+function ozgartirish(m, son) {
+  // miqdor manfiy bo'lmaydi; kasr sonlar aniq chiqishi uchun yaxlitlanadi
+  m.miqdor = Math.max(0, Math.round((m.miqdor + son) * 1000) / 1000);
+  saqlash();
+}
+
+function xarajatQoshish() {
+  if (!xnom.value || !xsumma.value) return alert("Ikkalasini to'ldiring");
+  xarajatlar.push({
+    nom: xnom.value,
+    summa: Number(xsumma.value),
+    sana: new Date().toDateString()
+  });
+  xnom.value = '';
+  xsumma.value = '';
+  saqlash();
+}
+
+function hisobYopish() {
+  let joriy = stollar[stol.value] || [];
+  if (!joriy.length) return alert("Bu stolda buyurtma yo'q");
+  savdolar.push({
+    stol: stol.value,
+    summa: hisobla(joriy),
+    sana: new Date().toDateString()
+  });
+  delete stollar[stol.value];
+  saqlash();
+}
+
+// faqat bitta bo'limni ko'rsatadi
+function ochish(nomi, tugma) {
+  document.querySelectorAll('.bolim').forEach(b => b.style.display = 'none');
+  document.querySelectorAll('nav button').forEach(t => t.classList.remove('faol'));
+  document.getElementById('b-' + nomi).style.display = 'block';
+  tugma.classList.add('faol');
+}
+
+chiqarish();
+ochish('menyu', document.querySelector('nav button'));
+</script>
