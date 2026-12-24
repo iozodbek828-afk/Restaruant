@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<h2>Menyu</h2>
+<input id="nom" placeholder="Taom nomi">
+<input id="narx" type="number" placeholder="Narxi">
+<button onclick="qoshish()">Qo'shish</button>
+<ul id="royxat"></ul>
+
+<script>
+let menyu = JSON.parse(localStorage.getItem('menyu')) || [];
+
+function chiqarish() {
+  royxat.innerHTML = '';
+  menyu.forEach((taom, i) => {
+    let li = document.createElement('li');
+    li.textContent = taom.nom + ' - ' + taom.narx + " so'm ";
+    let tugma = document.createElement('button');
+    tugma.textContent = "O'chirish";
+    tugma.onclick = () => {
+      menyu.splice(i, 1);
+      saqlash();
+    };
+    li.appendChild(tugma);
+    royxat.appendChild(li);
+  });
+}
+
+function saqlash() {
+  localStorage.setItem('menyu', JSON.stringify(menyu));
+  chiqarish();
+}
+
+function qoshish() {
+  if (!nom.value || !narx.value) return alert("Ikkalasini to'ldiring");
+  menyu.push({ nom: nom.value, narx: Number(narx.value) });
+  nom.value = '';
+  narx.value = '';
+  saqlash();
+}
+
+chiqarish();
+</script>
