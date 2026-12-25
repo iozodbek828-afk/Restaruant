@@ -261,3 +261,31 @@ firebase.auth().onAuthStateChanged(u => {
   $("lg").style.display = u ? "none" : "block";
 });
 </script>
+<script>
+const hujjat = firebase.firestore().doc("restoran/malumot");
+const asl = saqlash;
+let tayyor = false;
+const hammasi = () => ({ menyu, stollar, savdolar, xarajatlar, mahsulotlar });
+const xato = e => alert("Baza xatosi: " + e.code);
+
+saqlash = function () {
+  asl();
+  if (tayyor) hujjat.set(hammasi()).catch(xato);
+};
+
+firebase.auth().onAuthStateChanged(u => {
+  if (!u) return;
+  hujjat.onSnapshot({ includeMetadataChanges: true }, s => {
+    if (s.metadata.fromCache || s.metadata.hasPendingWrites) return;
+    tayyor = true;
+    if (!s.exists) return hujjat.set(hammasi()).catch(xato);
+    const d = s.data();
+    menyu = d.menyu || [];
+    stollar = d.stollar || {};
+    savdolar = d.savdolar || [];
+    xarajatlar = d.xarajatlar || [];
+    mahsulotlar = d.mahsulotlar || [];
+    asl();
+  }, xato);
+});
+</script>
