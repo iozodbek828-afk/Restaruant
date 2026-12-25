@@ -233,3 +233,31 @@ function ochish(nomi, tugma) {
 chiqarish();
 ochish('menyu', document.querySelector('nav button'));
 </script>
+<div id="lg" style="position:fixed;inset:0;background:#fff;color:#000;z-index:99999;padding:60px 24px">
+  <h2>Kirish</h2>
+  <input id="em" type="email" placeholder="Email" style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box">
+  <input id="pw" type="password" placeholder="Parol" style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box">
+  <button id="kr" style="width:100%;padding:12px">Kirish</button>
+  <p id="xt" style="color:red"></p>
+</div>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey:"AIzaSyAbc123...", 
+  authDomain: "restoran-b3874.firebaseapp.com",
+  projectId: "restoran-b3874",
+  appId: "1:12345:web:abc123",
+});
+const $ = id => document.getElementById(id);
+$("kr").onclick = () => {
+  $("xt").textContent = "";
+  firebase.auth()
+    .signInWithEmailAndPassword($("em").value.trim(), $("pw").value)
+    .catch(e => $("xt").textContent = "Xato: " + e.code);
+};
+firebase.auth().onAuthStateChanged(u => {
+  $("lg").style.display = u ? "none" : "block";
+});
+</script>
