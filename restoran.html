@@ -261,10 +261,10 @@ firebase.auth().onAuthStateChanged(u => {
   $("lg").style.display = u ? "none" : "block";
 });
 </script>
+
 <script>
-const hujjat = firebase.firestore().doc("restoran/malumot");
+let hujjat = null, toxtat = null, tayyor = false;
 const asl = saqlash;
-let tayyor = false;
 const hammasi = () => ({ menyu, stollar, savdolar, xarajatlar, mahsulotlar });
 const xato = e => alert("Baza xatosi: " + e.code);
 
@@ -273,9 +273,28 @@ saqlash = function () {
   if (tayyor) hujjat.set(hammasi()).catch(xato);
 };
 
+// Chiqish tugmasi (Hisobot bo'limida)
+const chiq = document.createElement('button');
+chiq.textContent = 'Chiqish';
+chiq.onclick = () => firebase.auth().signOut().then(() => location.reload());
+document.getElementById('b-hisobot').appendChild(chiq);
+
 firebase.auth().onAuthStateChanged(u => {
+  if (toxtat) toxtat();
+  toxtat = null;
+  tayyor = false;
   if (!u) return;
-  hujjat.onSnapshot({ includeMetadataChanges: true }, s => {
+
+  // boshqa akkaunt kirsa, oldingisining ma'lumoti tozalanadi
+  const egasi = localStorage.getItem('egasi');
+  if (egasi && egasi !== u.uid) {
+    menyu = []; stollar = {}; savdolar = []; xarajatlar = []; mahsulotlar = [];
+    asl();
+  }
+  localStorage.setItem('egasi', u.uid);
+
+  hujjat = firebase.firestore().doc("restoranlar/" + u.uid);
+  toxtat = hujjat.onSnapshot({ includeMetadataChanges: true }, s => {
     if (s.metadata.fromCache || s.metadata.hasPendingWrites) return;
     tayyor = true;
     if (!s.exists) return hujjat.set(hammasi()).catch(xato);
@@ -289,3 +308,4 @@ firebase.auth().onAuthStateChanged(u => {
   }, xato);
 });
 </script>
+
