@@ -266,7 +266,6 @@ firebase.auth().onAuthStateChanged(u => {
   $("lg").style.display = u ? "none" : "block";
 });
 </script>
-
 <script>
 let hujjat = null, toxtat = null, tayyor = false;
 const asl = saqlash;
@@ -278,27 +277,59 @@ saqlash = function () {
   if (tayyor) hujjat.set(hammasi()).catch(xato);
 };
 
-// Chiqish tugmasi (Hisobot bo'limida)
 const chiq = document.createElement('button');
 chiq.textContent = 'Chiqish';
 chiq.onclick = () => firebase.auth().signOut().then(() => location.reload());
 document.getElementById('b-hisobot').appendChild(chiq);
 
-firebase.auth().onAuthStateChanged(u => {
+// xodim qaysi bo'limni ko'radi
+const bolimlar = { ofitsiant: 'buyurtma', oshpaz: 'oshxona' };
+
+function korinish(rol) {
+  const nav = document.querySelector('nav');
+  const tugmalar = [...nav.children];
+  if (rol === 'egasi') {
+    nav.style.display = '';
+    return ochish('menyu', tugmalar[0]);
+  }
+  const nomi = bolimlar[rol];
+  ochish(nomi, tugmalar.find(t => t.textContent.toLowerCase() === nomi));
+  document.getElementById('b-' + nomi).appendChild(chiq);
+}
+
+firebase.auth().onAuthStateChanged(async u => {
   if (toxtat) toxtat();
   toxtat = null;
   tayyor = false;
   if (!u) return;
 
-  // boshqa akkaunt kirsa, oldingisining ma'lumoti tozalanadi
-  const egasi = localStorage.getItem('egasi');
-  if (egasi && egasi !== u.uid) {
+  // rol aniqlanguncha hech narsa ko'rinmaydi
+  document.querySelector('nav').style.display = 'none';
+  document.querySelectorAll('.bolim').forEach(b => b.style.display = 'none');
+
+  let rol = 'egasi', egaId = u.uid;
+  try {
+    const x = await firebase.firestore().doc('xodimlar/' + u.uid).get();
+    if (x.exists) { rol = x.data().rol; egaId = x.data().egasi; }
+  } catch (e) {
+    document.body.appendChild(chiq);
+    return xato(e);
+  }
+  if (rol !== 'egasi' && !bolimlar[rol]) {
+    document.body.appendChild(chiq);
+    return alert("Noma'lum rol: " + rol);
+  }
+
+  // boshqa restoran akkaunti kirsa, oldingi ma'lumot tozalanadi
+  const oldingi = localStorage.getItem('egasi');
+  if (oldingi && oldingi !== egaId) {
     menyu = []; stollar = {}; savdolar = []; xarajatlar = []; mahsulotlar = [];
     asl();
   }
-  localStorage.setItem('egasi', u.uid);
+  localStorage.setItem('egasi', egaId);
+  korinish(rol);
 
-  hujjat = firebase.firestore().doc("restoranlar/" + u.uid);
+  hujjat = firebase.firestore().doc('restoranlar/' + egaId);
   toxtat = hujjat.onSnapshot({ includeMetadataChanges: true }, s => {
     if (s.metadata.fromCache || s.metadata.hasPendingWrites) return;
     tayyor = true;
@@ -312,7 +343,7 @@ firebase.auth().onAuthStateChanged(u => {
     asl();
   }, xato);
 });
-</script>
+    </script>
 
 <script>
 (() => {
