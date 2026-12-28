@@ -443,3 +443,41 @@ firebase.auth().onAuthStateChanged(async u => {
   chiqarish();
 })();
         </script>
+<script>
+(() => {
+  const qism = document.createElement('div');
+  qism.innerHTML = "<h2>Kunlar bo'yicha</h2><ul></ul>";
+  const bolim = document.getElementById('b-hisobot');
+  bolim.insertBefore(qism, chiq.parentNode === bolim ? chiq : null);
+
+  const kunlarRoyxati = qism.querySelector('ul');
+  const oldin = chiqarish;
+
+  chiqarish = function () {
+    oldin();
+    const kunlar = {};
+    const kun = sana => kunlar[sana] || (kunlar[sana] = { tushum: 0, xarajat: 0 });
+    savdolar.forEach(s => kun(s.sana).tushum += s.summa);
+    xarajatlar.forEach(x => kun(x.sana).xarajat += x.summa);
+
+    kunlarRoyxati.innerHTML = '';
+    Object.keys(kunlar)
+      .sort((a, b) => new Date(b) - new Date(a))
+      .slice(0, 30)
+      .forEach(sana => {
+        const k = kunlar[sana];
+        const farq = k.tushum - k.xarajat;
+        const d = new Date(sana);
+        const yozuv = String(d.getDate()).padStart(2, '0') + '.' +
+          String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
+        qator(kunlarRoyxati,
+          '📅 ' + yozuv + ' — Tushum: ' + k.tushum + ', Xarajat: ' + k.xarajat +
+          ', ' + (farq < 0 ? 'Zarar: ' : 'Foyda: ') + Math.abs(farq) + " so'm", []);
+      });
+    if (!kunlarRoyxati.children.length) {
+      kunlarRoyxati.innerHTML = "<li>Hali ma'lumot yo'q</li>";
+    }
+  };
+  chiqarish();
+})();
+</script>
