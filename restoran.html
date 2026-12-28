@@ -384,3 +384,62 @@ firebase.auth().onAuthStateChanged(async u => {
   chiqarish();
 })();
 </script>
+<script>
+(() => {
+  const oshxona = document.querySelector('#b-oshxona ul');
+  const oldin = chiqarish;
+  const birxil = (t, x) => t.nom === x.nom && t.narx === x.narx;
+
+  // bir xil taomlarni bitta qatorga yig'adi
+  function guruhla(taomlar) {
+    const g = {};
+    taomlar.forEach(t => {
+      const k = t.nom + '|' + t.narx;
+      if (!g[k]) g[k] = { nom: t.nom, narx: t.narx, soni: 0, tayyor: 0 };
+      g[k].soni++;
+      if (t.pishdi) g[k].tayyor++;
+    });
+    return Object.values(g);
+  }
+
+  chiqarish = function () {
+    oldin();
+    const stolRaqami = stol.value;
+
+    buyurtma.innerHTML = '';
+    guruhla(stollar[stolRaqami] || []).forEach(x => {
+      let belgi = '';
+      if (x.tayyor === x.soni) belgi = '✅ ';
+      else if (x.tayyor) belgi = '✅ ' + x.tayyor + '/' + x.soni + ' · ';
+      qator(buyurtma, belgi + x.soni + ' × ' + x.nom + ' - ' + x.narx * x.soni, [
+        ['➖', () => {
+          const r = stollar[stolRaqami];
+          let i = r.findIndex(t => birxil(t, x) && !t.pishdi);
+          if (i < 0) i = r.findIndex(t => birxil(t, x));
+          if (i >= 0) r.splice(i, 1);
+          saqlash();
+        }],
+        ['➕', () => {
+          stollar[stolRaqami].push({ nom: x.nom, narx: x.narx });
+          saqlash();
+        }]
+      ]);
+    });
+
+    oshxona.innerHTML = '';
+    Object.keys(stollar).forEach(n => {
+      const kutmoqda = stollar[n].filter(t => !t.pishdi);
+      guruhla(kutmoqda).forEach(x => {
+        qator(oshxona, '🍽 ' + n + '-stol: ' + x.soni + ' × ' + x.nom, [
+          ['Tayyor', () => {
+            stollar[n].forEach(t => { if (birxil(t, x)) t.pishdi = true; });
+            saqlash();
+          }]
+        ]);
+      });
+    });
+    if (!oshxona.children.length) oshxona.innerHTML = "<li>Yangi buyurtma yo'q</li>";
+  };
+  chiqarish();
+})();
+        </script>
