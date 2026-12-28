@@ -317,7 +317,7 @@ firebase.auth().onAuthStateChanged(async u => {
   }
   
 alert(u.email + "\n" + u.uid + "\nRol: " + rol);
-if (rol !== 'egasi' && !bolimlar[rol]) {
+
   if (rol !== 'egasi' && !bolimlar[rol]) {
     document.body.appendChild(chiq);
     return alert("Noma'lum rol: " + rol);
