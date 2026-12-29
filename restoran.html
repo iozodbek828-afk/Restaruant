@@ -272,9 +272,133 @@ const asl = saqlash;
 const hammasi = () => ({ menyu, stollar, savdolar, xarajatlar, mahsulotlar });
 const xato = e => alert("Baza xatosi: " + e.code);
 
-saqlash = function () {
+// --- bir vaqtda saqlashda ma'lumot yo'qolmasligi uchun birlashtirish ---
+let asos = null, band = false, otkazildi = false, egasiId = null;
+const RUYXATLAR = ['menyu', 'savdolar', 'xarajatlar', 'mahsulotlar'];
+const yangiId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const matnga = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x)
+  ? Object.keys(x).sort().reduce((o, i) => (o[i] = x[i], o), {}) : x);
+
+// eski yozuvlarda id yo'q: hamma telefonda bir xil chiqadigan id beriladi
+function tayyorla(d) {
+  d = JSON.parse(JSON.stringify(d || {}));
+  const idla = (royxat, joy) => {
+    const sanoq = {};
+    return (royxat || []).map(x => {
+      if (!x.id) {
+        const k = [joy, x.nom, x.narx, x.summa, x.sana, x.stol].join('|');
+        sanoq[k] = (sanoq[k] || 0) + 1;
+        x.id = k + '|' + sanoq[k];
+      }
+      return x;
+    });
+  };
+  const natija = { stollar: {} };
+  RUYXATLAR.forEach(n => natija[n] = idla(d[n], n));
+  Object.keys(d.stollar || {}).forEach(n => {
+    if (d.stollar[n].length) natija.stollar[n] = idla(d.stollar[n], 'stol' + n);
+  });
+  return natija;
+}
+
+// asos = oxirgi umumiy holat, men = shu telefon, baza = serverdagi
+function royxatBirlashtir(asosiy, men, baza) {
+  const xarita = r => new Map((r || []).map(x => [x.id, x]));
+  const a = xarita(asosiy), m = xarita(men), b = xarita(baza);
+  const natija = [];
+  new Set([...b.keys(), ...m.keys()]).forEach(id => {
+    const x = a.get(id), y = m.get(id), z = b.get(id);
+    if (!x) return natija.push({ ...(z || y), ...y });
+    if (!y || !z) return; // bir tomonda o'chirilgan
+    const q = { ...z };
+    Object.keys(y).forEach(k => {
+      if (y[k] === x[k]) return;
+      q[k] = k === 'miqdor'
+        ? Math.max(0, Math.round((z[k] + y[k] - x[k]) * 1000) / 1000)
+        : y[k];
+    });
+    natija.push(q);
+  });
+  return natija;
+}
+
+function birlashtir(a, m, b) {
+  const natija = { stollar: {} };
+  RUYXATLAR.forEach(n => natija[n] = royxatBirlashtir(a[n], m[n], b[n]));
+  new Set([...Object.keys(m.stollar), ...Object.keys(b.stollar)]).forEach(n => {
+    const r = royxatBirlashtir(a.stollar[n], m.stollar[n], b.stollar[n]);
+    if (r.length) natija.stollar[n] = r;
+  });
+  return natija;
+}
+
+function idBer() {
+  [menyu, savdolar, xarajatlar, mahsulotlar, ...Object.values(stollar)]
+    .forEach(r => r.forEach(x => { if (!x.id) x.id = yangiId(); }));
+}
+
+function qoyish(d) {
+  menyu = d.menyu; stollar = d.stollar; savdolar = d.savdolar;
+  xarajatlar = d.xarajatlar; mahsulotlar = d.mahsulotlar;
+}
+
+function asosSaqlash(d) {
+  asos = tayyorla(d); // nusxa: telefondagi o'zgarish asosga tegmasin
+  localStorage.setItem('asos', JSON.stringify({ egasi: egasiId, data: d }));
+}
+
+// serverdan kelgan holatni shu telefondagi o'zgarishlar bilan qo'shadi
+function qabul(data) {
+  const b = tayyorla(data);
+  const yangi = asos ? birlashtir(asos, hammasi(), b) : b;
+  qoyish(yangi);
+  asosSaqlash(b);
+  tayyor = true;
   asl();
-  if (tayyor) hujjat.set(hammasi()).catch(xato);
+  if (matnga(yangi) !== matnga(b)) yuborish();
+}
+
+async function yuborish() {
+  if (!tayyor || band) return;
+  band = true;
+  const doc = hujjat, a = asos;
+  const yuborilgan = tayyorla(hammasi());
+  let qayta = false;
+  try {
+    const natija = await firebase.firestore().runTransaction(async tx => {
+      const s = await tx.get(doc);
+      const n = birlashtir(a, yuborilgan, tayyorla(s.data()));
+      tx.set(doc, n);
+      return n;
+    });
+    if (doc !== hujjat) return;
+    const hozir = birlashtir(yuborilgan, hammasi(), natija);
+    qoyish(hozir);
+    asosSaqlash(natija);
+    asl();
+    qayta = matnga(hozir) !== matnga(natija);
+  } catch (e) {
+    // internet yo'q bo'lsa, o'zgarish telefonda turadi va qayta yuboriladi
+    if (e.code === 'permission-denied') xato(e);
+    else setTimeout(yuborish, 5000);
+    return;
+  } finally {
+    band = false;
+  }
+  if (qayta) return yuborish();
+  if (otkazildi) {
+    otkazildi = false;
+    doc.get({ source: 'server' })
+      .then(s => { if (doc === hujjat && !band && s.exists) qabul(s.data()); })
+      .catch(() => {});
+  }
+}
+window.addEventListener('online', () => yuborish());
+
+saqlash = function () {
+  idBer();
+  asl();
+  yuborish();
 };
 
 const chiq = document.createElement('button');
@@ -327,23 +451,27 @@ firebase.auth().onAuthStateChanged(async u => {
   const oldingi = localStorage.getItem('egasi');
   if (oldingi && oldingi !== egaId) {
     menyu = []; stollar = {}; savdolar = []; xarajatlar = []; mahsulotlar = [];
+    localStorage.removeItem('asos');
     asl();
   }
   localStorage.setItem('egasi', egaId);
   korinish(rol);
 
+  egasiId = egaId;
+  const eski = JSON.parse(localStorage.getItem('asos') || 'null');
+  asos = eski && eski.egasi === egaId && oldingi === egaId ? eski.data : null;
   hujjat = firebase.firestore().doc('restoranlar/' + egaId);
   toxtat = hujjat.onSnapshot({ includeMetadataChanges: true }, s => {
     if (s.metadata.fromCache || s.metadata.hasPendingWrites) return;
-    tayyor = true;
-    if (!s.exists) return hujjat.set(hammasi()).catch(xato);
-    const d = s.data();
-    menyu = d.menyu || [];
-    stollar = d.stollar || {};
-    savdolar = d.savdolar || [];
-    xarajatlar = d.xarajatlar || [];
-    mahsulotlar = d.mahsulotlar || [];
-    asl();
+    if (!s.exists) {
+      const d = tayyorla(hammasi());
+      qoyish(d);
+      asosSaqlash(d);
+      tayyor = true;
+      return hujjat.set(d).catch(xato);
+    }
+    if (band) { otkazildi = true; return; }
+    qabul(s.data());
   }, xato);
 });
     </script>
