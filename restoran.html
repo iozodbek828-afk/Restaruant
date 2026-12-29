@@ -771,3 +771,20 @@ firebase.auth().onAuthStateChanged(async u => {
   });
 })();
 </script>
+<script>
+document.addEventListener('click', e => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  let savol = '';
+  if (t.textContent === "O'chirish" && t.closest('#royxat, #ombor, #xroyxat')) {
+    savol = "Rostdan o'chirilsinmi?\n" + t.parentNode.firstChild.textContent;
+  }
+  if (t.textContent === 'Hisobni yopish' && (stollar[stol.value] || []).length) {
+    savol = stol.value + '-stol hisobi yopilsinmi?\n' + jami.textContent;
+  }
+  if (savol && !confirm(savol)) {
+    e.stopPropagation();
+    e.preventDefault();
+  }
+}, true);
+</script>
