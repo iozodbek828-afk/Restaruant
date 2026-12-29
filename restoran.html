@@ -481,3 +481,67 @@ firebase.auth().onAuthStateChanged(async u => {
   chiqarish();
 })();
 </script>
+<script>
+(() => {
+  let ctx = null, eski = null;
+  const t = document.createElement('button');
+  t.textContent = '🔔 Ovozni yoqish';
+  t.style.cssText = 'position:fixed;top:8px;right:8px;z-index:1000';
+
+  const ekran = () => navigator.wakeLock &&
+    navigator.wakeLock.request('screen').catch(() => {});
+
+  function chal(chastota, marta) {
+    if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    if (!ctx) return;
+    for (let i = 0; i < marta; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      const b = ctx.currentTime + i * 0.4;
+      o.frequency.value = chastota;
+      g.gain.value = 0.5;
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(b);
+      o.stop(b + 0.25);
+    }
+  }
+
+  t.onclick = () => {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume();
+    chal(880, 1);
+    ekran();
+    t.textContent = '🔔 Ovoz yoqilgan';
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (ctx && document.visibilityState === 'visible') { ctx.resume(); ekran(); }
+  });
+  document.body.appendChild(t);
+
+  function sanoq() {
+    const h = { jami: {}, pishgan: {} };
+    Object.keys(stollar).forEach(n => stollar[n].forEach(x => {
+      const k = n + '|' + x.nom + '|' + x.narx;
+      h.jami[k] = (h.jami[k] || 0) + 1;
+      if (x.pishdi) h.pishgan[k] = (h.pishgan[k] || 0) + 1;
+    }));
+    return h;
+  }
+  const oshdi = (yangi, oldingi) =>
+    Object.keys(yangi).some(k => yangi[k] > (oldingi[k] || 0));
+
+  const oldin = chiqarish;
+  chiqarish = function () {
+    oldin();
+    if (!tayyor) { eski = null; return; }
+    const h = sanoq();
+    const xodim = document.querySelector('nav').style.display === 'none';
+    if (eski && xodim) {
+      const oshpaz = document.getElementById('b-oshxona').style.display === 'block';
+      if (oshpaz && oshdi(h.jami, eski.jami)) chal(880, 3);
+      if (!oshpaz && oshdi(h.pishgan, eski.pishgan)) chal(1320, 2);
+    }
+    eski = h;
+  };
+})();
+</script>
