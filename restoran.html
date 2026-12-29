@@ -673,3 +673,101 @@ firebase.auth().onAuthStateChanged(async u => {
   };
 })();
 </script>
+
+<script>
+(() => {
+  const el = (teg, matn) => {
+    const e = document.createElement(teg);
+    if (matn) e.textContent = matn;
+    return e;
+  };
+  const xabar = e => ({
+    'auth/email-already-in-use': "Bu email band, boshqasini yozing",
+    'auth/invalid-email': "Email noto'g'ri yozilgan",
+    'auth/weak-password': "Parol kamida 6 ta belgi bo'lsin",
+    'auth/missing-password': "Parolni yozing",
+    'auth/operation-not-allowed': "Ro'yxatdan o'tish o'chirilgan",
+    'auth/admin-restricted-operation': "Ro'yxatdan o'tish o'chirilgan",
+    'permission-denied': "Ruxsat yo'q (Firestore qoidalari)"
+  }[e.code] || 'Xato: ' + e.code);
+
+  // yangi restoran egasi
+  const ochishTugma = el('button', 'Yangi restoran ochish');
+  ochishTugma.style.cssText = 'width:100%;padding:12px;margin-top:10px;background:#e4e4e7;color:black';
+  $('lg').appendChild(ochishTugma);
+  ochishTugma.onclick = () => {
+    const email = $('em').value.trim(), parol = $('pw').value;
+    $('xt').textContent = '';
+    if (!email || !parol) return $('xt').textContent = 'Email va parol yozing';
+    if (!confirm(email + ' uchun yangi restoran ochilsinmi?')) return;
+    firebase.auth().createUserWithEmailAndPassword(email, parol)
+      .catch(e => $('xt').textContent = xabar(e));
+  };
+
+  // xodimlar paneli (faqat egasi uchun)
+  const panel = el('div');
+  panel.innerHTML = '<h2>Xodimlar</h2><input type="email" placeholder="Xodim emaili">' +
+    '<input type="text" placeholder="Paroli (kamida 6 belgi)">' +
+    '<select><option value="ofitsiant">Ofitsiant</option><option value="oshpaz">Oshpaz</option></select>' +
+    "<button>Xodim qo'shish</button><ul></ul>";
+  const [emailJoy, parolJoy] = panel.querySelectorAll('input');
+  const rolJoy = panel.querySelector('select');
+  const qosh = panel.querySelector('button');
+  const xodimRoyxati = panel.querySelector('ul');
+
+  async function korsat(egaId) {
+    const s = await firebase.firestore().collection('xodimlar').where('egasi', '==', egaId).get();
+    xodimRoyxati.innerHTML = '';
+    s.forEach(d => {
+      const x = d.data();
+      qator(xodimRoyxati, (x.email || d.id.slice(0, 6) + '…') + ' — ' + x.rol, [
+        ["O'chirish", () => {
+          if (!confirm('Xodim restorandan chiqarilsinmi?')) return;
+          d.ref.delete().then(() => korsat(egaId)).catch(e => alert(xabar(e)));
+        }]
+      ]);
+    });
+  }
+
+  qosh.onclick = async () => {
+    const egaId = firebase.auth().currentUser.uid;
+    qosh.disabled = true;
+    let yangi = null;
+    try {
+      // ikkinchi ulanish: egasi o'z hisobidan chiqib ketmaydi
+      const app = firebase.apps.find(a => a.name === 'ikkinchi') ||
+        firebase.initializeApp(firebase.app().options, 'ikkinchi');
+      const auth = app.auth();
+      await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+      const email = emailJoy.value.trim();
+      yangi = (await auth.createUserWithEmailAndPassword(email, parolJoy.value)).user;
+      await firebase.firestore().doc('xodimlar/' + yangi.uid)
+        .set({ egasi: egaId, rol: rolJoy.value, email });
+      await auth.signOut();
+      emailJoy.value = parolJoy.value = '';
+      alert("Xodim qo'shildi");
+      await korsat(egaId);
+    } catch (e) {
+      // yozuv saqlanmasa, yarim ochilgan hisob o'chiriladi
+      if (yangi) await yangi.delete().catch(() => {});
+      alert(xabar(e));
+    } finally {
+      qosh.disabled = false;
+    }
+  };
+
+  firebase.auth().onAuthStateChanged(async u => {
+    panel.remove();
+    if (!u) return;
+    try {
+      const x = await firebase.firestore().doc('xodimlar/' + u.uid).get();
+      if (x.exists) return;
+      const bolim = document.getElementById('b-hisobot');
+      bolim.insertBefore(panel, chiq.parentNode === bolim ? chiq : null);
+      await korsat(u.uid);
+    } catch (e) {
+      alert(xabar(e));
+    }
+  });
+})();
+</script>
