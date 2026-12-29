@@ -788,3 +788,25 @@ document.addEventListener('click', e => {
   }
 }, true);
 </script>
+<script>
+(() => {
+  const oldin = chiqarish;
+  chiqarish = function () {
+    oldin();
+    menyu.forEach((taom, i) => {
+      const t = document.createElement('button');
+      t.textContent = 'Narx';
+      t.onclick = () => {
+        const javob = prompt(taom.nom + ' uchun yangi narx:', taom.narx);
+        if (javob === null) return;
+        const narxi = Number(javob.replace(/\s/g, ''));
+        if (!(narxi > 0)) return alert("Narxni raqam bilan yozing");
+        taom.narx = narxi;
+        saqlash();
+      };
+      royxat.children[i].appendChild(t);
+    });
+  };
+  chiqarish();
+})();
+</script>
