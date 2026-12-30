@@ -877,3 +877,20 @@ document.addEventListener('click', e => {
   chiqarish();
 })();
 </script>
+<script>
+(function () {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+  var belgi = document.createElement('div');
+  belgi.textContent = "Internet yo'q (offline)";
+  belgi.style.cssText = 'position:fixed;bottom:10px;left:10px;z-index:9999;background:#c62828;color:#fff;padding:6px 12px;border-radius:8px;font-size:14px';
+  document.body.appendChild(belgi);
+  function tekshir() {
+    belgi.style.display = navigator.onLine ? 'none' : 'block';
+  }
+  window.addEventListener('online', tekshir);
+  window.addEventListener('offline', tekshir);
+  tekshir();
+})();
+</script>
