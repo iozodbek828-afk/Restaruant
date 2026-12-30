@@ -888,7 +888,7 @@ document.addEventListener('click', e => {
   }
   var belgi = document.createElement('div');
   belgi.textContent = "Internet yo'q (offline)";
-  belgi.style.cssText = 'position:fixed;bottom:10px;left:10px;z-index:9999;background:#c62828;color:#fff;padding:6px 12px;border-radius:8px;font-size:14px';
+  belgi.style.cssText = 'position:fixed;top:4px;left:8px;z-index:9999;background:#c62828;color:#fff;padding:4px 10px;border-radius:8px;font-size:12px';  belgi.style.cssText = 'position:fixed;bottom:10px;left:10px;z-index:9999;background:#c62828;color:#fff;padding:6px 12px;border-radius:8px;font-size:14px';
   document.body.appendChild(belgi);
   function tekshir() {
     belgi.style.display = navigator.onLine ? 'none' : 'block';
@@ -897,19 +897,4 @@ document.addEventListener('click', e => {
   window.addEventListener('offline', tekshir);
   tekshir();
 })();
-</script>
-<script>
-setInterval(function () {
-  document.querySelectorAll('body *').forEach(function (e) {
-    if (getComputedStyle(e).position === 'fixed' &&
-        e.textContent.length < 60 &&
-        /offline|oflayn|internet/i.test(e.textContent)) {
-      [['top','8px'], ['left','8px'], ['bottom','auto'],
-       ['right','auto'], ['transform','none'], ['width','auto']]
-      .forEach(function (s) {
-        e.style.setProperty(s[0], s[1], 'important');
-      });
-    }
-  });
-}, 500);
 </script>
