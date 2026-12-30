@@ -898,3 +898,18 @@ document.addEventListener('click', e => {
   tekshir();
 })();
 </script>
+<script>
+setInterval(function () {
+  document.querySelectorAll('body *').forEach(function (e) {
+    if (getComputedStyle(e).position === 'fixed' &&
+        e.textContent.length < 60 &&
+        /offline|oflayn|internet/i.test(e.textContent)) {
+      [['top','8px'], ['left','8px'], ['bottom','auto'],
+       ['right','auto'], ['transform','none'], ['width','auto']]
+      .forEach(function (s) {
+        e.style.setProperty(s[0], s[1], 'important');
+      });
+    }
+  });
+}, 500);
+</script>
