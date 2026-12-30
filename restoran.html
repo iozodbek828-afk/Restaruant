@@ -431,21 +431,25 @@ firebase.auth().onAuthStateChanged(async u => {
   document.querySelector('nav').style.display = 'none';
   document.querySelectorAll('.bolim').forEach(b => b.style.display = 'none');
 
-  let rol = 'egasi', egaId = u.uid;
+   let rol = 'egasi', egaId = u.uid;
+  const kesh = 'rol-' + u.uid;
   try {
     const x = await firebase.firestore().doc('xodimlar/' + u.uid).get();
     if (x.exists) { rol = x.data().rol; egaId = x.data().egasi; }
+    localStorage.setItem(kesh, JSON.stringify({ rol, egaId }));
   } catch (e) {
-    document.body.appendChild(chiq);
-    return xato(e);
-  }
+    const saqlangan = JSON.parse(localStorage.getItem(kesh) || 'null');
+    if (e.code !== 'unavailable' || !saqlangan) {
+      document.body.appendChild(chiq);
+      return xato(e);
+    }
+    rol = saqlangan.rol;
+    egaId = saqlangan.egaId;
+  } 
   
 
 
-  if (rol !== 'egasi' && !bolimlar[rol]) {
-    document.body.appendChild(chiq);
-    return alert("Noma'lum rol: " + rol);
-  }
+  
 
   // boshqa restoran akkaunti kirsa, oldingi ma'lumot tozalanadi
   const oldingi = localStorage.getItem('egasi');
