@@ -1,70 +1,4 @@
-<script>
-(() => {
-  let arxiv = {}, yol = null, toxtatgichlar = [], mashgul = false, kutish = 0;
-  const oyKaliti = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-
-  // tarix uchun oxirgi 3 oy hisoblarini o'qiydi
-  function tingla() {
-    if (yol === hujjat.path) return;
-    toxtatgichlar.forEach(f => f());
-    arxiv = {};
-    yol = hujjat.path;
-    const h = new Date();
-    toxtatgichlar = [0, 1, 2].map(i => {
-      const k = oyKaliti(new Date(h.getFullYear(), h.getMonth() - i, 1));
-      return hujjat.collection('oylar').doc(k).onSnapshot(s => {
-        arxiv[k] = s.exists ? s.data().savdolar || [] : [];
-        chiqarish();
-      }, xato);
-    });
-  }
-
-  // eski kunlar hisoblarini oylik hujjatga ko'chiradi
-  async function kochir() {
-    mashgul = true;
-    const doc = hujjat, bugun = new Date().toDateString();
-    const eskilar = savdolar.filter(s => s.id && s.sana !== bugun);
-    const oylar = {};
-    eskilar.forEach(s => {
-      const k = oyKaliti(new Date(s.sana));
-      (oylar[k] = oylar[k] || []).push(s);
-    });
-    try {
-      for (const k of Object.keys(oylar)) {
-        await doc.collection('oylar').doc(k).set(
-          { savdolar: firebase.firestore.FieldValue.arrayUnion(...oylar[k]) },
-          { merge: true });
-      }
-      // faqat bazaga yozilgandan keyin asosiy hujjatdan olinadi
-      if (doc !== hujjat) return;
-      const idlar = new Set(eskilar.map(s => s.id));
-      savdolar = savdolar.filter(s => !idlar.has(s.id));
-      saqlash();
-    } catch (e) {
-      kutish = Date.now() + 60000;
-      xato(e);
-    } finally {
-      mashgul = false;
-    }
-  }
-
-  const oldin = chiqarish;
-  chiqarish = function () {
-    const asliy = savdolar;
-    if (tayyor && hujjat) {
-      if (document.querySelector('nav').style.display !== 'none') tingla();
-      const bor = new Set(asliy.map(s => s.id));
-      savdolar = asliy.concat(Object.values(arxiv).flat().filter(s => !bor.has(s.id)));
-    }
-    try { oldin(); } finally { savdolar = asliy; }
-
-    const bugun = new Date().toDateString();
-    if (tayyor && !mashgul && Date.now() > kutish &&
-        savdolar.some(s => s.id && s.sana !== bugun)) kochir();
-  };
-  chiqarish();
-})();
-</script><!DOCTYPE html>
+<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width">
 <title>Restoran</title>
@@ -872,6 +806,73 @@ document.addEventListener('click', e => {
       };
       royxat.children[i].appendChild(t);
     });
+  };
+  chiqarish();
+})();
+</script>
+<script>
+(() => {
+  let arxiv = {}, yol = null, toxtatgichlar = [], mashgul = false, kutish = 0;
+  const oyKaliti = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+
+  // tarix uchun oxirgi 3 oy hisoblarini o'qiydi
+  function tingla() {
+    if (yol === hujjat.path) return;
+    toxtatgichlar.forEach(f => f());
+    arxiv = {};
+    yol = hujjat.path;
+    const h = new Date();
+    toxtatgichlar = [0, 1, 2].map(i => {
+      const k = oyKaliti(new Date(h.getFullYear(), h.getMonth() - i, 1));
+      return hujjat.collection('oylar').doc(k).onSnapshot(s => {
+        arxiv[k] = s.exists ? s.data().savdolar || [] : [];
+        chiqarish();
+      }, xato);
+    });
+  }
+
+  // eski kunlar hisoblarini oylik hujjatga ko'chiradi
+  async function kochir() {
+    mashgul = true;
+    const doc = hujjat, bugun = new Date().toDateString();
+    const eskilar = savdolar.filter(s => s.id && s.sana !== bugun);
+    const oylar = {};
+    eskilar.forEach(s => {
+      const k = oyKaliti(new Date(s.sana));
+      (oylar[k] = oylar[k] || []).push(s);
+    });
+    try {
+      for (const k of Object.keys(oylar)) {
+        await doc.collection('oylar').doc(k).set(
+          { savdolar: firebase.firestore.FieldValue.arrayUnion(...oylar[k]) },
+          { merge: true });
+      }
+      // faqat bazaga yozilgandan keyin asosiy hujjatdan olinadi
+      if (doc !== hujjat) return;
+      const idlar = new Set(eskilar.map(s => s.id));
+      savdolar = savdolar.filter(s => !idlar.has(s.id));
+      saqlash();
+    } catch (e) {
+      kutish = Date.now() + 60000;
+      xato(e);
+    } finally {
+      mashgul = false;
+    }
+  }
+
+  const oldin = chiqarish;
+  chiqarish = function () {
+    const asliy = savdolar;
+    if (tayyor && hujjat) {
+      if (document.querySelector('nav').style.display !== 'none') tingla();
+      const bor = new Set(asliy.map(s => s.id));
+      savdolar = asliy.concat(Object.values(arxiv).flat().filter(s => !bor.has(s.id)));
+    }
+    try { oldin(); } finally { savdolar = asliy; }
+
+    const bugun = new Date().toDateString();
+    if (tayyor && !mashgul && Date.now() > kutish &&
+        savdolar.some(s => s.id && s.sana !== bugun)) kochir();
   };
   chiqarish();
 })();
