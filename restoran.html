@@ -770,7 +770,7 @@ firebase.auth().onAuthStateChanged(async u => {
       bolim.insertBefore(panel, chiq.parentNode === bolim ? chiq : null);
       await korsat(u.uid);
     } catch (e) {
-      alert(xabar(e));
+     if (e.code !== 'unavailable') alert(xabar(e));
     }
   });
 })();
