@@ -18,8 +18,8 @@ self.addEventListener('fetch', e => {
   const url = e.request.url;
   const bizniki = url.startsWith(self.registration.scope) || url.startsWith(FB);
   if (e.request.method !== 'GET' || !bizniki) return;
-
-  const tarmoq = fetch(e.request).then(async javob => {
+const tarmoq = fetch(e.request, { cache: 'no-cache' }).then(async javob => {
+  
     if (javob.ok || javob.type === 'opaque') {
       const k = await caches.open(KESH);
       await k.put(e.request, javob.clone());
