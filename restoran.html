@@ -1018,3 +1018,45 @@ document.addEventListener('click', e => {
   document.querySelector('#b-buyurtma button[onclick="hisobYopish()"]').before(t);
 })();
 </script>
+<script>
+(() => {
+  let ctx = null, eski = null;
+  const ochishOvoz = () => {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume();
+  };
+  document.addEventListener('click', ochishOvoz, true);
+
+  function signal() {
+    if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    if (!ctx) return;
+    for (let i = 0; i < 3; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      const b = ctx.currentTime + i * 0.3;
+      o.type = 'square';
+      o.frequency.value = 600;
+      g.gain.value = 0.3;
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(b);
+      o.stop(b + 0.2);
+    }
+  }
+
+  const kamlar = () => mahsulotlar.filter(m => m.miqdor <= m.min).map(m => m.nom);
+
+  const oldin = chiqarish;
+  chiqarish = function () {
+    oldin();
+    if (!tayyor) { eski = null; return; }
+    const hozir = kamlar();
+    const egasi = document.querySelector('nav').style.display !== 'none';
+    if (eski && egasi && hozir.some(n => !eski.includes(n))) signal();
+    eski = hozir;
+  };
+
+  [...document.querySelectorAll('nav button')]
+    .find(b => b.textContent === 'Ombor')
+    .addEventListener('click', () => { if (kamlar().length) signal(); });
+})();
+</script>
