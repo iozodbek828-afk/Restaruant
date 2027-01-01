@@ -963,3 +963,58 @@ document.addEventListener('click', e => {
   chiqarish();
 })();
 </script>
+<script>
+(() => {
+  const RESTORAN = 'Restoran';  // restoran nomi
+  const TELEFON = const TELEFON = '+998 77 146 20 06';;           // masalan: '+998 90 123 45 67'
+  const pul = n => n.toLocaleString('ru-RU') + " so'm";
+
+  function yoz(joy, teg, matn, uslub) {
+    const e = document.createElement(teg);
+    e.textContent = matn;
+    e.style.cssText = uslub || '';
+    joy.appendChild(e);
+    return e;
+  }
+
+  function chek() {
+    const taomlar = stollar[stol.value] || [];
+    if (!taomlar.length) return alert("Bu yerda buyurtma yo'q");
+
+    const fon = document.createElement('div');
+    fon.style.cssText = 'position:fixed;inset:0;z-index:5000;overflow:auto;' +
+      'background:#fff;color:#000;padding:50px 24px';
+    const markaz = 'text-align:center;margin:4px 0';
+    yoz(fon, 'h2', RESTORAN, markaz);
+    if (TELEFON) yoz(fon, 'p', TELEFON, markaz);
+    yoz(fon, 'p', stol.selectedOptions[0].text + ' · ' +
+      new Date().toLocaleString('ru-RU'), markaz);
+    yoz(fon, 'hr', '');
+
+    const guruh = {};
+    taomlar.forEach(t => {
+      const k = t.nom + '|' + t.narx;
+      if (!guruh[k]) guruh[k] = { nom: t.nom, narx: t.narx, soni: 0 };
+      guruh[k].soni++;
+    });
+    const qatorUslubi = 'display:flex;justify-content:space-between;gap:12px;margin:10px 0';
+    Object.values(guruh).forEach(x => {
+      const q = yoz(fon, 'div', '', qatorUslubi);
+      yoz(q, 'span', x.soni + ' × ' + x.nom);
+      yoz(q, 'span', pul(x.soni * x.narx), 'white-space:nowrap');
+    });
+
+    yoz(fon, 'hr', '');
+    yoz(fon, 'h2', 'Jami: ' + pul(hisobla(taomlar)), 'text-align:right');
+    yoz(fon, 'p', 'Rahmat! Yana keling.', markaz);
+    const yop = yoz(fon, 'button', 'Orqaga', 'width:100%;padding:14px;margin:16px 0');
+    yop.onclick = () => fon.remove();
+    document.body.appendChild(fon);
+  }
+
+  const t = document.createElement('button');
+  t.textContent = '🧾 Chek';
+  t.onclick = chek;
+  document.querySelector('#b-buyurtma button[onclick="hisobYopish()"]').before(t);
+})();
+</script>
